@@ -53,6 +53,12 @@ public class ProductDetailActivity extends AppCompatActivity {
         String wishlistTable = "CREATE TABLE IF NOT EXISTS wishlist (wishlistid INTEGER PRIMARY KEY AUTOINCREMENT, productid INTEGER, userid INTEGER)";
         db.execSQL(wishlistTable);
 
+        String cartTable = "CREATE TABLE IF NOT EXISTS cart (cartid INTEGER PRIMARY KEY AUTOINCREMENT, productid INTEGER, userid INTEGER, qty INTEGER)";
+        db.execSQL(cartTable);
+
+
+        // cartId, userId, productId, qty;
+
         productImage = findViewById(R.id.product_detail_image);
         productName = findViewById(R.id.product_detail_name);
         productDesc = findViewById(R.id.product_detail_desc);
@@ -74,6 +80,9 @@ public class ProductDetailActivity extends AppCompatActivity {
         productOriginalPrice.setText(String.valueOf(sp.getInt(ConstantSp.PRODUCT_ORIGINAL_PRICE, 0)));
         productDiscountPrice.setText(String.valueOf(sp.getInt(ConstantSp.PRODUCT_DISCOUNT_PRICE, 0)));
 
+
+
+        // check product existence in table
         String checkWishlist = "SELECT * FROM wishlist WHERE productid = '"+sp.getInt(ConstantSp.PRODUCT_ID, 0)+"' AND userid = '"+sp.getString(ConstantSp.USER_ID, "")+"'";
         Cursor cursor = db.rawQuery(checkWishlist, null);
         if(cursor.getCount()>0){
@@ -83,6 +92,17 @@ public class ProductDetailActivity extends AppCompatActivity {
         else{
             isWishlist = false;
             wishlist.setImageResource(R.drawable.wishlist_empty);
+        }
+
+
+        // check cart qty in table
+        String checkCart = "SELECT * FROM cart WHERE productid = '"+sp.getInt(ConstantSp.PRODUCT_ID, 0)+"' AND userid = '"+sp.getString(ConstantSp.USER_ID, "")+"'";
+        Cursor cartCursor = db.rawQuery(checkCart, null);
+        if(cartCursor.getCount()>0){
+            cart_layout.setVisibility(View.VISIBLE);
+            cart_icon.setVisibility(View.GONE);
+            cartTotal = cartCursor.getInt(3);
+            cart_qty.setText(String.valueOf(cartTotal));
         }
 
 
@@ -128,16 +148,39 @@ public class ProductDetailActivity extends AppCompatActivity {
                 cart_qty.setText(String.valueOf(cartTotal));
                 cart_layout.setVisibility(View.VISIBLE);
                 cart_icon.setVisibility(View.GONE);
+                String insertInCart = "INSERT INTO cart VALUES(NULL, '"+sp.getInt(ConstantSp.PRODUCT_ID, 0)+"', '"+sp.getString(ConstantSp.USER_ID, "")+"', '"+cartTotal+"')";
+                db.execSQL(insertInCart);
             }
         });
 
+        cart_add.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                cartTotal++;
+                cart_qty.setText(String.valueOf(cartTotal));
+                String updateCartQty = "UPDATE cart SET qty = '"+cartTotal+"' WHERE productid = '"+sp.getInt(ConstantSp.PRODUCT_ID, 0)+"' AND userid = '"+sp.getString(ConstantSp.USER_ID, "")+"'";
+                db.execSQL(updateCartQty);
+            }
+        });
 
+        cart_minus.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                if(cartTotal>0){
+                    cartTotal--;
+                    cart_qty.setText(String.valueOf(cartTotal));
+                    String updateCartQty = "UPDATE cart SET qty = '"+cartTotal+"' WHERE productid = '"+sp.getInt(ConstantSp.PRODUCT_ID, 0)+"' AND userid = '"+sp.getString(ConstantSp.USER_ID, "")+"'";
+                    db.execSQL(updateCartQty);
+                }
+                if(cartTotal==0){
+                    String deleteCart = "DELETE FROM cart WHERE productid = '"+sp.getInt(ConstantSp.PRODUCT_ID, 0)+"' AND userid = '"+sp.getString(ConstantSp.USER_ID, "")+"'";
+                    db.execSQL(deleteCart);
 
-
-
-
+                    Toast.makeText(ProductDetailActivity.this, "Removed From Cart", Toast.LENGTH_SHORT).show();
+                    cart_layout.setVisibility(View.GONE);
+                    cart_icon.setVisibility(View.VISIBLE);
+                }
+            }
+        });
     }
 }
-
-// 1 set through SP
-// 2 toggle in wishlist (only toast msg)
